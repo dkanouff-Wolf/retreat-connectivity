@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>BFSS Connectivity Web</title>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <style>
+        body { 
+            margin: 0; 
+            background-color: #006747; /* Official USF Green */
+            color: #ffffff; 
+            font-family: "Trade Gothic", "Franklin Gothic Medium", "Arial Narrow", sans-serif; 
+            overflow: hidden; 
+        }
+        #header { position: absolute; top: 40px; left: 40px; z-index: 10; pointer-events: none; }
+        h1 { 
+            font-weight: 800; 
+            font-size: 2.8em;
+            letter-spacing: -1px; 
+            margin: 0; 
+            color: #CFC493; /* USF Gold */
+            text-transform: uppercase;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        #center-logo {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 220px; 
+            opacity: 0.85; 
+            pointer-events: none;
+            z-index: 0;
+            filter: drop-shadow(0px 0px 15px rgba(0,0,0,0.2)); 
+        }
+        .node { cursor: grab; stroke: #CFC493; stroke-width: 2.5px; }
+        .link { stroke: #ffffff; stroke-opacity: 0.15; stroke-width: 1.5px; }
+        .label { 
+            font-size: 11px; 
+            fill: #ffffff; 
+            pointer-events: none; 
+            font-weight: 700; 
+            text-transform: uppercase;
+            paint-order: stroke;
+            stroke: #000000;
+            stroke-width: 2px;
+        }
+        .tooltip {
+            position: absolute; padding: 15px; background: rgba(255, 255, 255, 0.95);
+            border: 2px solid #CFC493; border-radius: 0px; pointer-events: none;
+            opacity: 0; transition: opacity 0.2s; z-index: 100; font-size: 13px;
+            color: #006747; font-weight: 600;
+            box-shadow: 8px 8px 0px rgba(0,0,0,0.2);
+        }
+        .tooltip b { color: #006747; display: block; margin-bottom: 5px; text-transform: uppercase; border-bottom: 2px solid #006747; padding-bottom: 3px; font-size: 1.2em; }
+    </style>
+</head>
+<body>
+
+<img src="logo.png" id="center-logo" alt="BFSS Logo">
+
+<div id="header">
+    <h1>BFSS CONNECTIVITY</h1>
+    <p style="color: #ffffff; opacity: 0.9; letter-spacing: 2px; font-weight: 400; margin-top: 5px;">UNIVERSITY OF SOUTH FLORIDA</p>
+</div>
+<div id="tooltip" class="tooltip"></div>
+<svg id="viz"></svg>
+
+<script>
+    const rawNodes = [
+        {"id": "Akileh, Yusra", "common": "Football", "unique": ""},
+        {"id": "Banks, Angela", "common": "", "unique": ""},
+        {"id": "Basily, Hany", "common": "Talking", "unique": "Soccer"},
+        {"id": "Blessing, Kelly", "common": "", "unique": ""},
+        {"id": "Brancati, Debra", "common": "Business Degree", "unique": "Disney marathon"},
+        {"id": "Bridges, Kannon", "common": "Eagles Football", "unique": "Skydiving"},
+        {"id": "Burton, Beth", "common": "Donuts", "unique": "USF Golf Team"},
+        {"id": "Carter, Daniel", "common": "Cuba/PR", "unique": "Built a guppy pond"},
+        {"id": "Connell, Kelly", "common": "Pickled Food", "unique": ""},
+        {"id": "Doolittle, Maria", "common": "Dancing", "unique": "Travel"},
+        {"id": "Ellis, Heather", "common": "Fishing", "unique": "BMX Biking"},
+        {"id": "Garcia, Sergio", "common": "Soccer", "unique": "Video Games"},
+        {"id": "Howle, Sharon", "common": "Fishing", "unique": "Poetry"},
+        {"id": "Lugo, Giselle", "common": "Cuba/PR", "unique": "Salsa Dancing"},
+        {"id": "Ly, Minh", "common": "Kpop", "unique": "From Vietnam"},
+        {"id": "McKormic, Keegan", "common": "Football", "unique": "Lived in Japan"},
+        {"id": "Morales, Michael", "common": "Nature", "unique": "From Columbia"},
+        {"id": "Moreno, Daniel", "common": "Business Degree", "unique": "Large Family"},
+        {"id": "Moss, Ashlee", "common": "Travel", "unique": "Fitness at 5am"},
+        {"id": "Murray, Nick", "common": "Video Games", "unique": "Backpacking in Costa Rica"},
+        {"id": "Northway, Jodi", "common": "Talking", "unique": "25 years at USF"},
+        {"id": "O' Halloran, Christian", "common": "Soccer", "unique": "Is an Irish Citizen"},
+        {"id": "Plaza, Thomas", "common": "Travel", "unique": "Veggies - Chickens"},
+        {"id": "Powell, N'Dea", "common": "Donuts", "unique": "Does not like corn, but likes popcorn"},
+        {"id": "Rivera, Matt", "common": "", "unique": "Culinary School"},
+        {"id": "Sanders, Christopher", "common": "Nature", "unique": "Animal Lover"},
+        {"id": "O'Donovan, Sean", "common": "Video Games", "unique": "building Gundam figurines"},
+        {"id": "Spaulding, Carlotta", "common": "Pickled Food", "unique": "Travel"},
+        {"id": "Stoddard, Jeffrey", "common": "Video Games", "unique": "Dancing"},
+        {"id": "Torres, Angie", "common": "Dancing", "unique": "Travel"},
+        {"id": "Wendgender, Jared", "common": "Eagles Football", "unique": "Travel"},
+        {"id": "Win, Khin", "common": "Kpop", "unique": "3 Cats"},
+        {"id": "Wyatt, Nathan", "common": "Video Games", "unique": "Lived in a small village of less than 300"}
+    ];
+
+    const links = [
+        {"source": "Brancati, Debra", "target": "Moreno, Daniel"},
+        {"source": "Carter, Daniel", "target": "Lugo, Giselle"},
+        {"source": "Doolittle, Maria", "target": "Torres, Angie"},
+        {"source": "Burton, Beth", "target": "Powell, N'Dea"},
+        {"source": "Bridges, Kannon", "target": "Wendgender, Jared"},
+        {"source": "Ellis, Heather", "target": "Howle, Sharon"},
+        {"source": "Akileh, Yusra", "target": "McKormic, Keegan"},
+        {"source": "Ly, Minh", "target": "Win, Khin"},
+        {"source": "Morales, Michael", "target": "Sanders, Christopher"},
+        {"source": "Connell, Kelly", "target": "Spaulding, Carlotta"},
+        {"source": "Garcia, Sergio", "target": "O' Halloran, Christian"},
+        {"source": "Basily, Hany", "target": "Northway, Jodi"},
+        {"source": "Moss, Ashlee", "target": "Plaza, Thomas"},
+        {"source": "Murray, Nick", "target": "O'Donovan, Sean"},
+        {"source": "Murray, Nick", "target": "Stoddard, Jeffrey"},
+        {"source": "Murray, Nick", "target": "Wyatt, Nathan"},
+        {"source": "O'Donovan, Sean", "target": "Stoddard, Jeffrey"},
+        {"source": "O'Donovan, Sean", "target": "Wyatt, Nathan"},
+        {"source": "Stoddard, Jeffrey", "target": "Wyatt, Nathan"}
+    ];
+
+    const width = window.innerWidth, height = window.innerHeight;
+    const svg = d3.select("#viz").attr("width", width).attr("height", height);
+    const tooltip = d3.select("#tooltip");
+
+    const nodes = [...rawNodes, 
+        { id: "REPELLER_TEXT", fx: 150, fy: 100, invisible: true },
+        { id: "REPELLER_LOGO", fx: width/2, fy: height/2, invisible: true }
+    ];
+
+    const simulation = d3.forceSimulation(nodes)
+        .force("link", d3.forceLink(links).id(d => d.id).distance(140))
+        .force("charge", d3.forceManyBody().strength(d => d.invisible ? -4000 : -700))
+        .force("x", d3.forceX(width / 2).strength(0.2))
+        .force("y", d3.forceY(height / 2).strength(0.2))
+        .force("collision", d3.forceCollide().radius(65));
+
+    const defs = svg.append("defs");
+    rawNodes.forEach(d => {
+        const idClean = d.id.replace(/[^a-z0-9]/gi, '');
+        const pattern = defs.append("pattern")
+            .attr("id", "img-" + idClean)
+            .attr("width", 1).attr("height", 1)
+            .attr("patternContentUnits", "objectBoundingBox");
+        
+        pattern.append("rect").attr("width", 1).attr("height", 1).attr("fill", "#004225");
+
+        pattern.append("image")
+            .attr("xlink:href", d.id + ".jpg") 
+            .attr("width", 1).attr("height", 1)
+            .attr("preserveAspectRatio", "xMidYMid slice")
+            .on("error", function() { d3.select(this).attr("xlink:href", d.id + ".jpeg"); });
+    });
+
+    const link = svg.append("g").selectAll("line")
+        .data(links).join("line").attr("class", "link");
+
+    const node = svg.append("g").selectAll("circle")
+        .data(nodes.filter(d => !d.invisible))
+        .join("circle")
+        .attr("class", "node").attr("r", 40)
+        .attr("fill", d => `url(#img-${d.id.replace(/[^a-z0-9]/gi, '')})`)
+        .on("mouseover", (event, d) => {
+            tooltip.style("opacity", 1)
+                .html(`<b>${d.id}</b>CONNECTIVITY: ${d.common || "Generalist"}<br>UNIQUE FACT: ${d.unique || "N/A"}`)
+                .style("left", (event.pageX + 15) + "px").style("top", (event.pageY - 15) + "px");
+            link.style("stroke-opacity", l => (l.source.id === d.id || l.target.id === d.id) ? 1 : 0.05)
+                .style("stroke", l => (l.source.id === d.id || l.target.id === d.id) ? "#CFC493" : "#ffffff")
+                .style("stroke-width", l => (l.source.id === d.id || l.target.id === d.id) ? 4 : 1.5);
+        })
+        .on("mouseout", () => {
+            tooltip.style("opacity", 0);
+            link.style("stroke-opacity", 0.15).style("stroke", "#ffffff").style("stroke-width", 1.5);
+        })
+        .call(d3.drag().on("start", dragstarted).on("drag", dragged).on("end", dragended));
+
+    const labels = svg.append("g").selectAll("text")
+        .data(nodes.filter(d => !d.invisible))
+        .join("text")
+        .attr("class", "label").attr("text-anchor", "middle").attr("dy", 62)
+        .text(d => d.id.split(',')[0]);
+
+    simulation.on("tick", () => {
+        nodes.forEach(d => {
+            d.x = Math.max(80, Math.min(width - 80, d.x));
+            d.y = Math.max(80, Math.min(height - 80, d.y));
+        });
+
+        link.attr("x1", d => d.source.x).attr("y1", d => d.source.y)
+            .attr("x2", d => d.target.x).attr("y2", d => d.target.y);
+        node.attr("cx", d => d.x).attr("cy", d => d.y);
+        labels.attr("x", d => d.x).attr("y", d => d.y);
+    });
+
+    function dragstarted(event) {
+        if (!event.active) simulation.alphaTarget(0.2).restart();
+        event.subject.fx = event.subject.x; event.subject.fy = event.subject.y;
+    }
+    function dragged(event) { event.subject.fx = event.x; event.subject.fy = event.y; }
+    function dragended(event) {
+        if (!event.active) simulation.alphaTarget(0);
+        event.subject.fx = null; event.subject.fy = null;
+    }
+</script>
+</body>
+</html>
